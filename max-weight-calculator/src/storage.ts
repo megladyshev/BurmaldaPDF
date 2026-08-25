@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { DEFAULT_EXERCISE_ID, EXERCISES, type ExerciseId } from './exercises';
+import { marzagao, round } from './formulas';
 import type { HistoryEntry } from './types';
 
 const HISTORY_KEY = 'max-weight-calculator/history';
@@ -33,6 +34,11 @@ function toHistoryEntry(value: unknown): HistoryEntry | null {
     exerciseId: toExerciseId(entry.exerciseId),
     weight: entry.weight,
     reps: entry.reps,
+    // Entries written before the Marzagão estimate existed are recomputed.
+    marzagao:
+      typeof entry.marzagao === 'number'
+        ? entry.marzagao
+        : round(marzagao(entry.weight, entry.reps)),
     epley: entry.epley,
     brzycki: entry.brzycki,
   };

@@ -9,6 +9,12 @@ const CHART_HEIGHT = 220;
 const PADDING = { top: 16, right: 16, bottom: 28, left: 44 };
 const GRID_LINES = 4;
 
+const SERIES = [
+  { key: 'marzagao', color: colors.marzagao, label: 'Marzagão' },
+  { key: 'epley', color: colors.epley, label: 'Эпли' },
+  { key: 'brzycki', color: colors.brzycki, label: 'Бржицки' },
+] as const;
+
 interface Props {
   curve: RepCurve;
   width: number;
@@ -29,7 +35,7 @@ export function RepCurveChart({ curve, width }: Props) {
   const plotWidth = width - PADDING.left - PADDING.right;
   const plotHeight = CHART_HEIGHT - PADDING.top - PADDING.bottom;
 
-  const all = [...curve.epley, ...curve.brzycki];
+  const all = [...curve.marzagao, ...curve.epley, ...curve.brzycki];
   const rawMin = Math.min(...all);
   const rawMax = Math.max(...all);
   // Pad the range so the curves never sit flush against the frame.
@@ -88,50 +94,38 @@ export function RepCurveChart({ curve, width }: Props) {
           </SvgText>
         ))}
 
-        <Path
-          d={buildPath(curve.epley, curve.reps, x, y)}
-          stroke={colors.epley}
-          strokeWidth={2.5}
-          fill="none"
-        />
-        <Path
-          d={buildPath(curve.brzycki, curve.reps, x, y)}
-          stroke={colors.brzycki}
-          strokeWidth={2.5}
-          fill="none"
-        />
+        {SERIES.map(({ key, color }) => (
+          <Path
+            key={key}
+            d={buildPath(curve[key], curve.reps, x, y)}
+            stroke={color}
+            strokeWidth={key === 'marzagao' ? 3 : 2}
+            fill="none"
+          />
+        ))}
 
-        {curve.epley.map((value, i) => (
-          <Circle
-            key={`e-${curve.reps[i]}`}
-            cx={x(curve.reps[i])}
-            cy={y(value)}
-            r={3}
-            fill={colors.epley}
-          />
-        ))}
-        {curve.brzycki.map((value, i) => (
-          <Circle
-            key={`b-${curve.reps[i]}`}
-            cx={x(curve.reps[i])}
-            cy={y(value)}
-            r={3}
-            fill={colors.brzycki}
-          />
-        ))}
+        {SERIES.map(({ key, color }) =>
+          curve[key].map((value, i) => (
+            <Circle
+              key={`${key}-${curve.reps[i]}`}
+              cx={x(curve.reps[i])}
+              cy={y(value)}
+              r={key === 'marzagao' ? 3 : 2.5}
+              fill={color}
+            />
+          )),
+        )}
       </Svg>
 
       <Text style={styles.axisLabel}>Повторения</Text>
 
       <View style={styles.legend}>
-        <View style={styles.legendItem}>
-          <View style={[styles.swatch, { backgroundColor: colors.epley }]} />
-          <Text style={styles.legendText}>Эпли</Text>
-        </View>
-        <View style={styles.legendItem}>
-          <View style={[styles.swatch, { backgroundColor: colors.brzycki }]} />
-          <Text style={styles.legendText}>Бржицки</Text>
-        </View>
+        {SERIES.map(({ key, color, label }) => (
+          <View key={key} style={styles.legendItem}>
+            <View style={[styles.swatch, { backgroundColor: color }]} />
+            <Text style={styles.legendText}>{label}</Text>
+          </View>
+        ))}
       </View>
     </View>
   );
@@ -146,8 +140,9 @@ const styles = StyleSheet.create({
   legend: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: spacing.lg,
+    gap: spacing.md,
     marginTop: spacing.sm,
+    flexWrap: 'wrap',
   },
   legendItem: {
     flexDirection: 'row',

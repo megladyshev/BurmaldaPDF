@@ -4,17 +4,19 @@ import { StyleSheet, Text, View } from 'react-native';
 import { colors, spacing } from '../theme';
 
 interface Props {
+  marzagao: number;
   epley: number;
   brzycki: number;
 }
 
-/** Side-by-side bars comparing the 1RM each formula predicts. */
-export function ComparisonBars({ epley, brzycki }: Props) {
-  const max = Math.max(epley, brzycki);
+/** Side-by-side bars comparing what each formula predicts. */
+export function ComparisonBars({ marzagao, epley, brzycki }: Props) {
   const rows = [
+    { label: 'Marzagão', value: marzagao, color: colors.marzagao },
     { label: 'Эпли', value: epley, color: colors.epley },
     { label: 'Бржицки', value: brzycki, color: colors.brzycki },
   ];
+  const max = Math.max(...rows.map((row) => row.value));
 
   return (
     <View style={styles.container}>
@@ -27,7 +29,7 @@ export function ComparisonBars({ epley, brzycki }: Props) {
                 styles.fill,
                 {
                   backgroundColor: row.color,
-                  // Scale relative to the larger estimate so the difference reads.
+                  // Scale relative to the largest estimate so gaps read.
                   width: `${max > 0 ? (row.value / max) * 100 : 0}%`,
                 },
               ]}
@@ -52,7 +54,7 @@ const styles = StyleSheet.create({
   label: {
     color: colors.textMuted,
     fontSize: 13,
-    width: 72,
+    width: 78,
   },
   track: {
     flex: 1,

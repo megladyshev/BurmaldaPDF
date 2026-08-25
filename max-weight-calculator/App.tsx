@@ -29,7 +29,7 @@ export default function App() {
 
       <View style={styles.header}>
         <Text style={styles.title}>Максимальный вес</Text>
-        <Text style={styles.subtitle}>1ПМ по формулам Эпли и Бржицки</Text>
+        <Text style={styles.subtitle}>Marzagão, Эпли и Бржицки</Text>
       </View>
 
       <View style={styles.body}>

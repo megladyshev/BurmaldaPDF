@@ -10,6 +10,8 @@ export interface HistoryEntry {
   weight: number;
   /** Repetitions performed with the working weight. */
   reps: number;
+  /** Estimated 1RM by Marzagão, in kg. */
+  marzagao: number;
   /** Estimated 1RM by Epley, in kg. */
   epley: number;
   /** Estimated 1RM by Brzycki, in kg. */

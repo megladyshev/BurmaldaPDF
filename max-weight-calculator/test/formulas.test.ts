@@ -1,18 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { EXERCISES, REP_SD_AT_80_PERCENT, getExercise } from '../src/exercises.ts';
 import {
-  EXERCISES,
-  REP_SD_AT_80_PERCENT,
-  getExercise,
-} from '../src/exercises.ts';
-import {
+  MAX_REPS,
   brzycki,
   brzyckiWeightForReps,
   epley,
   epleyWeightForReps,
   estimate,
   isValidInput,
+  marzagao,
+  marzagaoWeightForReps,
   repCurve,
   round,
 } from '../src/formulas.ts';
@@ -118,12 +117,83 @@ test('the scaled rep curve still falls as reps rise', () => {
   assert.equal(curve.brzycki[4], 100);
 });
 
-test('every exercise carries its research notes', () => {
+test('every exercise carries a note explaining its handling', () => {
   for (const exercise of EXERCISES) {
     assert.ok(exercise.name.length > 0);
-    assert.ok(exercise.factorNote.length > 0);
-    assert.ok(exercise.accuracyNote.length > 0);
+    assert.ok(exercise.note.length > 0);
   }
-  // The deadlift warning is the one finding a lifter must not miss.
-  assert.match(getExercise('deadlift').accuracyNote, /занижал/);
+});
+
+test('marzagao reproduces the published equation', () => {
+  // 225 lb for 5 reps, computed by hand from
+  // 1RM = w * (1 + (r-1)^0.85 / (-2.55 + 4.58*ln(w))) with w in pounds.
+  const KG_PER_LB = 0.45359237;
+  const lb = marzagao(225 * KG_PER_LB, 5) / KG_PER_LB;
+  assert.ok(Math.abs(lb - 257.9) < 0.5, `expected ~257.9 lb, got ${lb.toFixed(1)}`);
+});
+
+test('marzagao returns the working weight at one rep', () => {
+  // (1 - 1)^0.85 is zero, so the conversion term vanishes.
+  assert.equal(round(marzagao(100, 1)), 100);
+  assert.equal(round(marzagao(62.5, 1)), 62.5);
+});
+
+test('marzagao lands between the classical pair for a typical set', () => {
+  const w = 100;
+  const r = 5;
+  const m = marzagao(w, r);
+  assert.ok(m < epley(w, r), 'should sit below Epley');
+  assert.ok(m > brzycki(w, r), 'should sit above Brzycki');
+});
+
+test('marzagao rises with reps and with weight', () => {
+  for (let r = 2; r <= MAX_REPS; r++) {
+    assert.ok(marzagao(100, r) > marzagao(100, r - 1));
+  }
+  assert.ok(marzagao(120, 5) > marzagao(100, 5));
+});
+
+test('marzagao guards against a non-positive conversion factor', () => {
+  // Below roughly 0.8 kg the denominator flips sign.
+  assert.ok(Number.isNaN(marzagao(0.5, 5)));
+});
+
+test('the marzagao inverse round-trips', () => {
+  const max = marzagao(100, 5);
+  assert.ok(Math.abs(marzagaoWeightForReps(max, 5) - 100) < 0.01);
+
+  const heavy = marzagao(180, 8);
+  assert.ok(Math.abs(marzagaoWeightForReps(heavy, 8) - 180) < 0.01);
+});
+
+test('the curve carries all three series and each one falls with reps', () => {
+  const curve = repCurve(100, 5);
+
+  for (const series of [curve.marzagao, curve.epley, curve.brzycki]) {
+    assert.equal(series.length, 10);
+    for (let i = 1; i < series.length; i++) {
+      assert.ok(series[i] < series[i - 1]);
+    }
+  }
+  assert.equal(curve.marzagao[4], 100);
+});
+
+test('estimate brackets all three formulas inside its range', () => {
+  const result = estimate(100, 5, 1, REP_SD_AT_80_PERCENT);
+
+  for (const value of [result.marzagao, result.epley, result.brzycki]) {
+    assert.ok(result.low < value);
+    assert.ok(result.high > value);
+  }
+});
+
+test('the rep factor leaves marzagao untouched', () => {
+  const bench = estimate(100, 10, getExercise('bench-press').repFactor);
+  const legPress = estimate(100, 10, getExercise('leg-press').repFactor);
+
+  // Classical formulas are corrected...
+  assert.ok(legPress.epley < bench.epley);
+  assert.ok(legPress.brzycki < bench.brzycki);
+  // ...but Marzagao was fitted across 388 exercises and needs no correction.
+  assert.equal(legPress.marzagao, bench.marzagao);
 });

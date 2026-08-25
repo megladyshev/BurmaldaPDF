@@ -81,16 +81,18 @@ export function HistoryScreen({ history, onChange }: Props) {
             </View>
 
             <View style={styles.values}>
-              <View style={styles.valueBox}>
-                <Text style={[styles.valueLabel, { color: colors.epley }]}>Эпли</Text>
-                <Text style={styles.value}>{item.epley.toFixed(1)} кг</Text>
-              </View>
-              <View style={styles.valueBox}>
-                <Text style={[styles.valueLabel, { color: colors.brzycki }]}>
-                  Бржицки
-                </Text>
-                <Text style={styles.value}>{item.brzycki.toFixed(1)} кг</Text>
-              </View>
+              {(
+                [
+                  ['Marzagão', item.marzagao, colors.marzagao],
+                  ['Эпли', item.epley, colors.epley],
+                  ['Бржицки', item.brzycki, colors.brzycki],
+                ] as const
+              ).map(([label, value, color]) => (
+                <View key={label} style={styles.valueBox}>
+                  <Text style={[styles.valueLabel, { color }]}>{label}</Text>
+                  <Text style={styles.value}>{value.toFixed(1)}</Text>
+                </View>
+              ))}
             </View>
           </View>
         )}
@@ -180,7 +182,7 @@ const styles = StyleSheet.create({
   },
   value: {
     color: colors.text,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },

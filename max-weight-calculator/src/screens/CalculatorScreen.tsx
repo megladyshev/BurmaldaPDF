@@ -31,8 +31,6 @@ interface Props {
   onSaved: (history: HistoryEntry[]) => void;
 }
 
-const FORMULA_NAMES = { epley: 'Эпли', brzycki: 'Бржицки' } as const;
-
 export function CalculatorScreen({ onSaved }: Props) {
   const [exerciseId, setExerciseId] = useState<ExerciseId>(DEFAULT_EXERCISE_ID);
   const [weightText, setWeightText] = useState('100');
@@ -63,6 +61,7 @@ export function CalculatorScreen({ onSaved }: Props) {
         exerciseId,
         weight,
         reps,
+        marzagao: results.marzagao,
         epley: results.epley,
         brzycki: results.brzycki,
       });
@@ -73,11 +72,6 @@ export function CalculatorScreen({ onSaved }: Props) {
       setSaving(false);
     }
   }
-
-  const preferred =
-    exercise.preferredFormula === 'both'
-      ? null
-      : FORMULA_NAMES[exercise.preferredFormula];
 
   return (
     <ScrollView
@@ -94,9 +88,6 @@ export function CalculatorScreen({ onSaved }: Props) {
           <View style={styles.exerciseSummaryText}>
             <Text style={styles.exerciseName}>{exercise.name}</Text>
             <Text style={styles.exerciseGroup}>{exercise.group}</Text>
-            {preferred && (
-              <Text style={styles.preferred}>Точнее по исследованиям: {preferred}</Text>
-            )}
           </View>
         </View>
       </View>
@@ -140,22 +131,23 @@ export function CalculatorScreen({ onSaved }: Props) {
         <>
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Расчётный максимум (1ПМ)</Text>
-            <View style={styles.resultRow}>
-              <View style={styles.resultBox}>
-                <Text style={[styles.resultLabel, { color: colors.epley }]}>Эпли</Text>
-                <Text style={styles.resultValue}>{results.epley.toFixed(1)}</Text>
-                <Text style={styles.resultUnit}>кг</Text>
-              </View>
-              <View style={styles.resultBox}>
-                <Text style={[styles.resultLabel, { color: colors.brzycki }]}>
-                  Бржицки
-                </Text>
-                <Text style={styles.resultValue}>{results.brzycki.toFixed(1)}</Text>
-                <Text style={styles.resultUnit}>кг</Text>
-              </View>
+
+            <View style={styles.headline}>
+              <Text style={styles.headlineLabel}>Marzagão, 2026</Text>
+              <Text style={styles.headlineValue}>
+                {results.marzagao.toFixed(1)} кг
+              </Text>
+              <Text style={styles.headlineNote}>
+                Формула на 303 494 подходах и 388 упражнениях — точнее всех
+                классических на каждом проверенном упражнении.
+              </Text>
             </View>
 
-            <ComparisonBars epley={results.epley} brzycki={results.brzycki} />
+            <ComparisonBars
+              marzagao={results.marzagao}
+              epley={results.epley}
+              brzycki={results.brzycki}
+            />
 
             <View style={styles.rangeBox}>
               <Text style={styles.rangeLabel}>Вероятный диапазон</Text>
@@ -171,8 +163,12 @@ export function CalculatorScreen({ onSaved }: Props) {
 
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Поправка на упражнение</Text>
-            <Text style={styles.noteText}>{exercise.factorNote}</Text>
-            <Text style={styles.noteText}>{exercise.accuracyNote}</Text>
+            <Text style={styles.noteText}>{exercise.note}</Text>
+            <Text style={styles.noteText}>
+              Поправка меняет только Эпли и Бржицки: они выведены на жиме лёжа.
+              Формула Marzagão подобрана сразу на 388 упражнениях и применяется
+              без изменений.
+            </Text>
             {exercise.repFactor !== 1 && (
               <Text style={styles.factorValue}>
                 Коэффициент повторений: ×{exercise.repFactor.toFixed(2)}
@@ -255,12 +251,6 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 12,
   },
-  preferred: {
-    color: colors.accent,
-    fontSize: 12,
-    fontWeight: '600',
-    marginTop: spacing.xs,
-  },
   inputRow: {
     flexDirection: 'row',
     gap: spacing.md,
@@ -287,31 +277,29 @@ const styles = StyleSheet.create({
     color: colors.danger,
     fontSize: 12,
   },
-  resultRow: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  resultBox: {
-    flex: 1,
+  headline: {
     backgroundColor: colors.surfaceAlt,
     borderRadius: 12,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
+    borderLeftWidth: 3,
+    borderLeftColor: colors.marzagao,
+    padding: spacing.md,
+    gap: spacing.xs,
   },
-  resultLabel: {
+  headlineLabel: {
+    color: colors.marzagao,
     fontSize: 12,
-    fontWeight: '600',
-    marginBottom: spacing.xs,
+    fontWeight: '700',
   },
-  resultValue: {
+  headlineValue: {
     color: colors.text,
-    fontSize: 30,
+    fontSize: 34,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
-  resultUnit: {
+  headlineNote: {
     color: colors.textMuted,
-    fontSize: 12,
+    fontSize: 11,
+    lineHeight: 16,
   },
   rangeBox: {
     backgroundColor: colors.surfaceAlt,
