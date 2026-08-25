@@ -1,20 +1,41 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { DEFAULT_EXERCISE_ID, EXERCISES, type ExerciseId } from './exercises';
 import type { HistoryEntry } from './types';
 
 const HISTORY_KEY = 'max-weight-calculator/history';
 
-function isHistoryEntry(value: unknown): value is HistoryEntry {
-  if (typeof value !== 'object' || value === null) return false;
+function toExerciseId(value: unknown): ExerciseId {
+  // Entries saved before exercises existed, or written by a newer build with
+  // an exercise this version does not know, fall back to the default.
+  return EXERCISES.some((exercise) => exercise.id === value)
+    ? (value as ExerciseId)
+    : DEFAULT_EXERCISE_ID;
+}
+
+function toHistoryEntry(value: unknown): HistoryEntry | null {
+  if (typeof value !== 'object' || value === null) return null;
   const entry = value as Record<string, unknown>;
-  return (
-    typeof entry.id === 'string' &&
-    typeof entry.date === 'string' &&
-    typeof entry.weight === 'number' &&
-    typeof entry.reps === 'number' &&
-    typeof entry.epley === 'number' &&
-    typeof entry.brzycki === 'number'
-  );
+  if (
+    typeof entry.id !== 'string' ||
+    typeof entry.date !== 'string' ||
+    typeof entry.weight !== 'number' ||
+    typeof entry.reps !== 'number' ||
+    typeof entry.epley !== 'number' ||
+    typeof entry.brzycki !== 'number'
+  ) {
+    return null;
+  }
+
+  return {
+    id: entry.id,
+    date: entry.date,
+    exerciseId: toExerciseId(entry.exerciseId),
+    weight: entry.weight,
+    reps: entry.reps,
+    epley: entry.epley,
+    brzycki: entry.brzycki,
+  };
 }
 
 /** Reads the saved history, newest first. Returns [] when nothing is stored. */
@@ -26,7 +47,8 @@ export async function loadHistory(): Promise<HistoryEntry[]> {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return parsed
-      .filter(isHistoryEntry)
+      .map(toHistoryEntry)
+      .filter((entry): entry is HistoryEntry => entry !== null)
       .sort((a, b) => b.date.localeCompare(a.date));
   } catch {
     // Corrupted payload: start over rather than crashing the screen.

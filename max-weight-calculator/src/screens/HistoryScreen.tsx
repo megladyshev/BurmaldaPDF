@@ -1,6 +1,8 @@
 import React from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ExerciseIcon } from '../components/ExerciseIcon';
+import { getExercise } from '../exercises';
 import { clearHistory, deleteEntry } from '../storage';
 import { colors, spacing } from '../theme';
 import type { HistoryEntry } from '../types';
@@ -66,9 +68,17 @@ export function HistoryScreen({ history, onChange }: Props) {
               </Pressable>
             </View>
 
-            <Text style={styles.set}>
-              {item.weight} кг × {item.reps}
-            </Text>
+            <View style={styles.setRow}>
+              <ExerciseIcon id={item.exerciseId} size={48} tint={colors.text} />
+              <View style={styles.setText}>
+                <Text style={styles.exerciseName}>
+                  {getExercise(item.exerciseId).name}
+                </Text>
+                <Text style={styles.set}>
+                  {item.weight} кг × {item.reps}
+                </Text>
+              </View>
+            </View>
 
             <View style={styles.values}>
               <View style={styles.valueBox}>
@@ -133,6 +143,19 @@ const styles = StyleSheet.create({
   },
   delete: {
     color: colors.danger,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  setRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  setText: {
+    flex: 1,
+  },
+  exerciseName: {
+    color: colors.textMuted,
     fontSize: 12,
     fontWeight: '600',
   },

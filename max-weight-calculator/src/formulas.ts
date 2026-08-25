@@ -71,15 +71,65 @@ export interface RepCurve {
 /**
  * Builds the weight-per-rep-count curve for both formulas, anchored on the
  * 1RM each formula derives from the given working set.
+ *
+ * `repFactor` rescales reps onto the bench-press-calibrated scale the formulas
+ * were validated against; see src/exercises.ts for where the value comes from.
  */
-export function repCurve(weight: number, reps: number): RepCurve {
-  const epleyMax = epley(weight, reps);
-  const brzyckiMax = brzycki(weight, reps);
+export function repCurve(weight: number, reps: number, repFactor = 1): RepCurve {
+  const epleyMax = epley(weight, reps * repFactor);
+  const brzyckiMax = brzycki(weight, reps * repFactor);
   const repCounts = Array.from({ length: CHART_MAX_REPS }, (_, i) => i + 1);
 
   return {
     reps: repCounts,
-    epley: repCounts.map((r) => round(epleyWeightForReps(epleyMax, r))),
-    brzycki: repCounts.map((r) => round(brzyckiWeightForReps(brzyckiMax, r))),
+    epley: repCounts.map((r) =>
+      round(epleyWeightForReps(epleyMax, r * repFactor)),
+    ),
+    brzycki: repCounts.map((r) =>
+      round(brzyckiWeightForReps(brzyckiMax, r * repFactor)),
+    ),
+  };
+}
+
+export interface Estimate {
+  /** 1RM by Epley, in kg. */
+  epley: number;
+  /** 1RM by Brzycki, in kg. */
+  brzycki: number;
+  /** Low end of the plausible range, in kg. */
+  low: number;
+  /** High end of the plausible range, in kg. */
+  high: number;
+}
+
+/**
+ * Estimates the 1RM for a working set, applying the exercise's rep correction
+ * and widening the result into a range.
+ *
+ * The range reflects real between-individual spread rather than rounding: Nuzzo
+ * et al. (2024) report a standard deviation of about 2.5 reps at 80% 1RM, so
+ * two lifters moving the same weight for the same reps can have genuinely
+ * different maxima. Shifting the rep count by one standard deviation in each
+ * direction converts that spread into kilograms.
+ */
+export function estimate(
+  weight: number,
+  reps: number,
+  repFactor = 1,
+  repSd = 0,
+): Estimate {
+  const effective = reps * repFactor;
+  const epleyMax = epley(weight, effective);
+  const brzyckiMax = brzycki(weight, effective);
+
+  // Fewer reps than assumed implies a lower max, and vice versa.
+  const lowReps = Math.max(0, effective - repSd * repFactor);
+  const highReps = Math.min(MAX_REPS, effective + repSd * repFactor);
+
+  return {
+    epley: round(epleyMax),
+    brzycki: round(brzyckiMax),
+    low: round(Math.min(epley(weight, lowReps), brzycki(weight, lowReps))),
+    high: round(Math.max(epley(weight, highReps), brzycki(weight, highReps))),
   };
 }
