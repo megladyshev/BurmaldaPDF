@@ -106,6 +106,8 @@ const styles = StyleSheet.create({
     top: 0,
     height: 2,
     width: '40%',
+    // Absolute children ignore the tab's alignItems, so centre it explicitly.
+    left: '30%',
     backgroundColor: colors.accent,
   },
 });

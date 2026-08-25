@@ -35,6 +35,7 @@
 ```bash
 npm install
 npm start        # затем 'a' — Android, 'i' — iOS, или сканировать QR в Expo Go
+npm run web      # открыть в браузере
 ```
 
 ## Проверки
