@@ -2,9 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { DEFAULT_EXERCISE_ID, EXERCISES, type ExerciseId } from './exercises';
 import { marzagao, round } from './formulas';
+import { EMPTY_PROFILE, type Profile } from './profile';
 import type { HistoryEntry } from './types';
 
 const HISTORY_KEY = 'max-weight-calculator/history';
+const PROFILE_KEY = 'max-weight-calculator/profile';
 
 function toExerciseId(value: unknown): ExerciseId {
   // Entries saved before exercises existed, or written by a newer build with
@@ -81,4 +83,35 @@ export async function deleteEntry(id: string): Promise<HistoryEntry[]> {
 /** Drops the whole history. */
 export async function clearHistory(): Promise<void> {
   await AsyncStorage.removeItem(HISTORY_KEY);
+}
+
+function toNullableNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? value
+    : null;
+}
+
+/** Reads the saved anthropometric profile, falling back to an empty one. */
+export async function loadProfile(): Promise<Profile> {
+  const raw = await AsyncStorage.getItem(PROFILE_KEY);
+  if (!raw) return EMPTY_PROFILE;
+
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null) return EMPTY_PROFILE;
+    const stored = parsed as Record<string, unknown>;
+
+    return {
+      sex: stored.sex === 'female' ? 'female' : 'male',
+      age: toNullableNumber(stored.age),
+      bodyweight: toNullableNumber(stored.bodyweight),
+      height: toNullableNumber(stored.height),
+    };
+  } catch {
+    return EMPTY_PROFILE;
+  }
+}
+
+export async function saveProfile(profile: Profile): Promise<void> {
+  await AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
 }

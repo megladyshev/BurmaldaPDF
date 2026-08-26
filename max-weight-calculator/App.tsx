@@ -4,7 +4,8 @@ import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 
 import { CalculatorScreen } from './src/screens/CalculatorScreen';
 import { HistoryScreen } from './src/screens/HistoryScreen';
-import { loadHistory } from './src/storage';
+import { EMPTY_PROFILE, type Profile } from './src/profile';
+import { loadHistory, loadProfile } from './src/storage';
 import { colors, spacing } from './src/theme';
 import type { HistoryEntry } from './src/types';
 
@@ -18,9 +19,11 @@ const TABS: { key: Tab; label: string }[] = [
 export default function App() {
   const [tab, setTab] = useState<Tab>('calculator');
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [profile, setProfile] = useState<Profile>(EMPTY_PROFILE);
 
   useEffect(() => {
     loadHistory().then(setHistory).catch(() => setHistory([]));
+    loadProfile().then(setProfile).catch(() => setProfile(EMPTY_PROFILE));
   }, []);
 
   return (
@@ -35,6 +38,8 @@ export default function App() {
       <View style={styles.body}>
         {tab === 'calculator' ? (
           <CalculatorScreen
+            profile={profile}
+            onProfileChange={setProfile}
             onSaved={(updated) => {
               setHistory(updated);
               setTab('history');
