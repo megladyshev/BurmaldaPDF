@@ -24,6 +24,8 @@
  * normalisations below use the two established scoring systems instead.
  */
 
+import type { ExerciseId } from './exercises';
+
 export type Sex = 'male' | 'female';
 
 export interface Profile {
@@ -149,6 +151,33 @@ export function bmi(bodyweightKg: number, heightCm: number): number | null {
   return bodyweightKg / (metres * metres);
 }
 
+/**
+ * Relative strength at the 90th percentile among competing powerlifters aged
+ * 18-35, from Latella et al. (2024) — normative data over 809,986 competition
+ * entries (571,650 men, 238,336 women) in drug-tested, unequipped federations.
+ *
+ * Only the three competition lifts have published norms, so the other
+ * exercises show no benchmark rather than a borrowed one. This is a
+ * competition population, not the general public: it is a hard yardstick, and
+ * the app says so.
+ */
+export const ELITE_BENCHMARK: Partial<Record<ExerciseId, Record<Sex, number>>> = {
+  squat: { male: 2.83, female: 2.26 },
+  'bench-press': { male: 1.95, female: 1.35 },
+  deadlift: { male: 3.25, female: 2.66 },
+};
+
+/** Share of that benchmark the lifter reaches, as a fraction. */
+export function benchmarkShare(
+  relative: number,
+  exerciseId: ExerciseId,
+  sex: Sex,
+): number | null {
+  const benchmark = ELITE_BENCHMARK[exerciseId];
+  if (!benchmark) return null;
+  return relative / benchmark[sex];
+}
+
 export interface Normalisation {
   /** 1RM as a multiple of body mass. */
   relative: number | null;
@@ -159,22 +188,36 @@ export interface Normalisation {
   /** The age coefficient itself; 1 below 40. */
   ageFactor: number;
   bmi: number | null;
+  /** Relative strength as a share of the 90th-percentile benchmark. */
+  benchmarkShare: number | null;
+  /** The benchmark itself, in multiples of body mass. */
+  benchmark: number | null;
 }
 
 /** Puts a 1RM in context using whatever the profile provides. */
-export function normalise(oneRepMaxKg: number, profile: Profile): Normalisation {
+export function normalise(
+  oneRepMaxKg: number,
+  profile: Profile,
+  exerciseId: ExerciseId,
+): Normalisation {
   const { sex, age, bodyweight, height } = profile;
 
   const dots =
     bodyweight !== null ? dotsScore(oneRepMaxKg, bodyweight, sex) : null;
   const ageFactor = age !== null ? mccullochFactor(age) : 1;
+  const relative =
+    bodyweight !== null && bodyweight > 0 ? oneRepMaxKg / bodyweight : null;
+  const benchmark = ELITE_BENCHMARK[exerciseId]?.[sex] ?? null;
 
   return {
-    relative: bodyweight !== null && bodyweight > 0 ? oneRepMaxKg / bodyweight : null,
+    relative,
     dots,
     ageAdjustedDots: dots !== null && ageFactor !== 1 ? dots * ageFactor : null,
     ageFactor,
     bmi: bodyweight !== null && height !== null ? bmi(bodyweight, height) : null,
+    benchmark,
+    benchmarkShare:
+      relative !== null ? benchmarkShare(relative, exerciseId, sex) : null,
   };
 }
 
@@ -185,6 +228,12 @@ export interface ProfileSource {
 }
 
 export const PROFILE_SOURCES: ProfileSource[] = [
+  {
+    label: 'Latella et al., 2024',
+    detail:
+      'Normative data for the squat, bench press and deadlift exercises in powerlifting. J Sci Med Sport. 809 986 соревновательных результатов: 571 650 мужских, 238 336 женских.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/39060209/',
+  },
   {
     label: 'Scientific Reports, 2026',
     detail:

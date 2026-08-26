@@ -4,26 +4,35 @@ import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 
 import { CalculatorScreen } from './src/screens/CalculatorScreen';
 import { HistoryScreen } from './src/screens/HistoryScreen';
+import { ProfileScreen } from './src/screens/ProfileScreen';
 import { EMPTY_PROFILE, type Profile } from './src/profile';
-import { loadHistory, loadProfile } from './src/storage';
+import { loadHistory, loadProfile, saveProfile } from './src/storage';
 import { colors, spacing } from './src/theme';
 import type { HistoryEntry } from './src/types';
 
-type Tab = 'calculator' | 'history';
+type Tab = 'profile' | 'calculator' | 'history';
 
 const TABS: { key: Tab; label: string }[] = [
+  { key: 'profile', label: 'Профиль' },
   { key: 'calculator', label: 'Калькулятор' },
   { key: 'history', label: 'История' },
 ];
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>('calculator');
+  // Starts on the profile so a first-time user fills it in before calculating;
+  // a stored profile sends them straight to the calculator instead.
+  const [tab, setTab] = useState<Tab>('profile');
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [profile, setProfile] = useState<Profile>(EMPTY_PROFILE);
 
   useEffect(() => {
     loadHistory().then(setHistory).catch(() => setHistory([]));
-    loadProfile().then(setProfile).catch(() => setProfile(EMPTY_PROFILE));
+    loadProfile()
+      .then((stored) => {
+        setProfile(stored);
+        if (stored.bodyweight !== null) setTab('calculator');
+      })
+      .catch(() => setProfile(EMPTY_PROFILE));
   }, []);
 
   return (
@@ -36,16 +45,31 @@ export default function App() {
       </View>
 
       <View style={styles.body}>
-        {tab === 'calculator' ? (
+        {tab === 'profile' && (
+          <ProfileScreen
+            profile={profile}
+            onSave={async (next) => {
+              setProfile(next);
+              await saveProfile(next).catch(() => {
+                // A failed write only costs the next session its prefill.
+              });
+            }}
+            onContinue={() => setTab('calculator')}
+          />
+        )}
+
+        {tab === 'calculator' && (
           <CalculatorScreen
             profile={profile}
-            onProfileChange={setProfile}
+            onEditProfile={() => setTab('profile')}
             onSaved={(updated) => {
               setHistory(updated);
               setTab('history');
             }}
           />
-        ) : (
+        )}
+
+        {tab === 'history' && (
           <HistoryScreen history={history} onChange={setHistory} />
         )}
       </View>
@@ -100,7 +124,7 @@ const styles = StyleSheet.create({
   },
   tabText: {
     color: colors.textMuted,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
   },
   tabTextActive: {
@@ -110,7 +134,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     height: 2,
-    width: '40%',
+    width: '56%',
     // Absolute children ignore the tab's alignItems, so centre it explicitly.
     left: '30%',
     backgroundColor: colors.accent,

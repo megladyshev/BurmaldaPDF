@@ -14,7 +14,6 @@ import {
 import { ComparisonBars } from '../components/ComparisonBars';
 import { ExerciseIcon } from '../components/ExerciseIcon';
 import { ExercisePicker } from '../components/ExercisePicker';
-import { ProfileCard } from '../components/ProfileCard';
 import { RepCurveChart } from '../components/RepCurveChart';
 import { StrengthContext } from '../components/StrengthContext';
 import {
@@ -26,17 +25,18 @@ import {
 } from '../exercises';
 import { MAX_REPS, MIN_REPS, estimate, isValidInput, repCurve } from '../formulas';
 import { PROFILE_SOURCES, type Profile, normalise } from '../profile';
-import { saveEntry, saveProfile } from '../storage';
+import { saveEntry } from '../storage';
 import { colors, spacing } from '../theme';
 import type { HistoryEntry } from '../types';
 
 interface Props {
   profile: Profile;
-  onProfileChange: (profile: Profile) => void;
+  /** Opens the profile tab from the prompt shown when nothing is filled in. */
+  onEditProfile: () => void;
   onSaved: (history: HistoryEntry[]) => void;
 }
 
-export function CalculatorScreen({ profile, onProfileChange, onSaved }: Props) {
+export function CalculatorScreen({ profile, onEditProfile, onSaved }: Props) {
   const [exerciseId, setExerciseId] = useState<ExerciseId>(DEFAULT_EXERCISE_ID);
   const [weightText, setWeightText] = useState('100');
   const [repsText, setRepsText] = useState('5');
@@ -58,16 +58,9 @@ export function CalculatorScreen({ profile, onProfileChange, onSaved }: Props) {
 
   // The profile normalises the result; it never feeds into the estimate itself.
   const context = useMemo(
-    () => (results ? normalise(results.marzagao, profile) : null),
-    [results, profile],
+    () => (results ? normalise(results.marzagao, profile, exerciseId) : null),
+    [results, profile, exerciseId],
   );
-
-  function handleProfileChange(next: Profile) {
-    onProfileChange(next);
-    saveProfile(next).catch(() => {
-      // A failed write only costs the next session its prefill.
-    });
-  }
 
   async function handleSave() {
     if (!results) return;
@@ -97,8 +90,6 @@ export function CalculatorScreen({ profile, onProfileChange, onSaved }: Props) {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <ProfileCard profile={profile} onChange={handleProfileChange} />
-
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Упражнение</Text>
         <ExercisePicker selected={exerciseId} onSelect={setExerciseId} />
@@ -184,7 +175,10 @@ export function CalculatorScreen({ profile, onProfileChange, onSaved }: Props) {
           {context && (
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Что это значит для вас</Text>
-              <StrengthContext normalisation={context} />
+              <StrengthContext
+                normalisation={context}
+                onFillProfile={onEditProfile}
+              />
               <Text style={styles.noteText}>
                 Возраст, пол и рост не меняют сам расчёт: Nuzzo (2024) показал,
                 что на связь «повторы ↔ %1ПМ» они почти не влияют. Зато они

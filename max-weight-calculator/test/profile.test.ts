@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  ELITE_BENCHMARK,
   EMPTY_PROFILE,
+  benchmarkShare,
   bmi,
   dotsScore,
   mccullochFactor,
@@ -79,7 +81,7 @@ test('bmi follows the standard definition', () => {
 });
 
 test('normalise degrades gracefully on an empty profile', () => {
-  const result = normalise(120, EMPTY_PROFILE);
+  const result = normalise(120, EMPTY_PROFILE, 'bench-press');
 
   assert.equal(result.relative, null);
   assert.equal(result.dots, null);
@@ -94,7 +96,7 @@ test('normalise fills in what the profile supports', () => {
     age: 30,
     bodyweight: 80,
     height: 180,
-  });
+  }, 'bench-press');
 
   assert.equal(result.relative, 1.5);
   assert.ok(result.dots !== null);
@@ -110,7 +112,7 @@ test('normalise applies the age coefficient for masters lifters', () => {
     age: 50,
     bodyweight: 80,
     height: 180,
-  });
+  }, 'bench-press');
 
   assert.equal(result.ageFactor, 1.13);
   assert.ok(result.dots !== null && result.ageAdjustedDots !== null);
@@ -123,9 +125,74 @@ test('bodyweight alone is enough for the relative figure', () => {
     age: null,
     bodyweight: 60,
     height: null,
-  });
+  }, 'bench-press');
 
   assert.equal(result.relative, 2);
   assert.ok(result.dots !== null);
   assert.equal(result.bmi, null);
+});
+
+test('benchmarks exist only for the three competition lifts', () => {
+  assert.deepEqual(Object.keys(ELITE_BENCHMARK).sort(), [
+    'bench-press',
+    'deadlift',
+    'squat',
+  ]);
+  // Men's published 90th-percentile values, in multiples of body mass.
+  assert.equal(ELITE_BENCHMARK['bench-press']!.male, 1.95);
+  assert.equal(ELITE_BENCHMARK.squat!.male, 2.83);
+  assert.equal(ELITE_BENCHMARK.deadlift!.male, 3.25);
+});
+
+test('benchmark share measures against the right sex and lift', () => {
+  // A man benching exactly the benchmark sits at 100%.
+  assert.equal(benchmarkShare(1.95, 'bench-press', 'male'), 1);
+  assert.equal(benchmarkShare(1.35, 'bench-press', 'female'), 1);
+
+  // Half the benchmark is half the share.
+  const half = benchmarkShare(1.625, 'deadlift', 'male');
+  assert.ok(half !== null && Math.abs(half - 0.5) < 1e-9);
+});
+
+test('exercises without published norms report no benchmark', () => {
+  assert.equal(benchmarkShare(1.5, 'leg-press', 'male'), null);
+  assert.equal(benchmarkShare(1.5, 'biceps-curl', 'female'), null);
+
+  const result = normalise(120, {
+    sex: 'male',
+    age: 30,
+    bodyweight: 80,
+    height: 180,
+  }, 'leg-press');
+  assert.equal(result.benchmark, null);
+  assert.equal(result.benchmarkShare, null);
+  // The rest of the normalisation still works.
+  assert.equal(result.relative, 1.5);
+});
+
+test('normalise carries the benchmark through for a competition lift', () => {
+  const result = normalise(156, {
+    sex: 'male',
+    age: 30,
+    bodyweight: 80,
+    height: 180,
+  }, 'bench-press');
+
+  assert.equal(result.relative, 1.95);
+  assert.equal(result.benchmark, 1.95);
+  assert.ok(result.benchmarkShare !== null);
+  assert.ok(Math.abs(result.benchmarkShare - 1) < 1e-9);
+});
+
+test('benchmark share needs a bodyweight', () => {
+  const result = normalise(120, {
+    sex: 'male',
+    age: 30,
+    bodyweight: null,
+    height: 180,
+  }, 'squat');
+
+  assert.equal(result.benchmarkShare, null);
+  // The benchmark itself is still reported, so the UI can name the target.
+  assert.equal(result.benchmark, 2.83);
 });
