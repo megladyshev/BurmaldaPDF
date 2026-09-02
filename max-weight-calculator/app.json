@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Максимальный вес",
+    "slug": "max-weight-calculator",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0f1115",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#0f1115"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.burmalda.maxweightcalculator"
+    },
+    "android": {
+      "package": "com.burmalda.maxweightcalculator"
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
